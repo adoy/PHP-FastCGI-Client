@@ -266,7 +266,7 @@ class Client
     }
 
     /**
-     * Build a FastCGI packet
+     * Build a FastCGI packet, may Build more then one packet if required
      *
      * @param Integer $type Type of the packet
      * @param String $content Content of the packet
@@ -275,6 +275,19 @@ class Client
     private function buildPacket($type, $content, $requestId = 1)
     {
         $clen = strlen($content);
+	// Packet Size is Limited to 65535 Bytes => split long Content
+	$splitSize = 65535;
+	if($clen > $splitSize) {
+	    $pos = 0;
+	    $packet = '';
+	    do {
+		$part = substr($content, $pos, $splitSize);
+		$packet .= $this->buildPacket($type, $part, $requestId);
+		$pos += $splitSize;
+	    } while($pos < $clen);
+	    return $packet;
+	}
+
         return chr(self::VERSION_1)         /* version */
             . chr($type)                    /* type */
             . chr(($requestId >> 8) & 0xFF) /* requestIdB1 */
